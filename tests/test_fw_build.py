@@ -1,4 +1,6 @@
+from soc_pastel.architectures.riscv import RISCV
 from soc_pastel.core import Access, CodeLocation, MemoryRegion, RegionKind, Variant
+from soc_pastel.cores.veer_el2 import VEER_EL2
 from soc_pastel.fw.build import linker_script, memory_map_header
 
 VARIANT = Variant(
@@ -21,7 +23,9 @@ def test_memory_map_header_and_veer_mrac():
 
     dev = Device(
         name="d",
-        cpu=CpuSpec(family="veer_el2", isa="rv32imc", abi="ilp32", reset_vector=0),
+        cpu=CpuSpec(
+            arch="riscv", core="veer_el2", reset_vector=0, params={"isa": "rv32imc", "abi": "ilp32"}
+        ),
         variants={"v": VARIANT},
         default_variant="v",
         interfaces={
@@ -34,9 +38,9 @@ def test_memory_map_header_and_veer_mrac():
 
 
 def test_linker_script_roles():
-    ram = linker_script(VARIANT, VARIANT.code_location("ram"), 2048)
+    ram = linker_script(VARIANT, VARIANT.code_location("ram"), 2048, RISCV.linker)
     assert 'REGION_ALIAS("TEXT", RAM);' in ram and "RAM (rwx)" in ram
-    ccm = linker_script(VARIANT, VARIANT.code_location("ccm"), 2048)
+    ccm = linker_script(VARIANT, VARIANT.code_location("ccm"), 2048, RISCV.linker)
     assert 'REGION_ALIAS("TEXT", ICCM);' in ccm and "ICCM (rx)" in ccm
     assert 'REGION_ALIAS("DATA", DCCM);' in ccm and 'REGION_ALIAS("RTT", RAM);' in ccm
     assert ".rodata" in ccm and "> DATA" in ccm
@@ -64,7 +68,12 @@ def device_with(variant):
 
     return Device(
         name="d",
-        cpu=CpuSpec(family="veer_el2", isa="rv32imc_zicsr_zifencei", abi="ilp32", reset_vector=0),
+        cpu=CpuSpec(
+            arch="riscv",
+            core="veer_el2",
+            reset_vector=0,
+            params={"isa": "rv32imc_zicsr_zifencei", "abi": "ilp32"},
+        ),
         variants={variant.name: variant},
         default_variant=variant.name,
         interfaces={
@@ -112,7 +121,7 @@ def test_bad_hooks_are_reported(hook_variant):
 
 def _have_toolchain() -> bool:
     try:
-        return shutil.which(Toolchain().tool("gcc")) is not None
+        return shutil.which(Toolchain(arch=RISCV).tool("gcc")) is not None
     except ConfigurationError:
         return False
 
@@ -223,7 +232,8 @@ def test_linker_script_layout_for_start_up_and_ecc():
     variant = Variant(
         name="v", regions=(ram,), code_locations=(CodeLocation(name="ram", text="ram", data="ram"),)
     )
-    script = linker_script(variant, variant.code_location("ram"), 4096)
+    location = variant.code_location("ram")
+    script = linker_script(variant, location, 4096, RISCV.linker, VEER_EL2.text_tail)
     for symbol in ("__bss_start", "__bss_end", "__stack_bottom", "__stack_top",
                    "__rtt_start", "__rtt_end"):  # fmt: skip
         assert f"{symbol} = ." in script

@@ -2,9 +2,14 @@
 
 import pytest
 
-from soc_pastel.core import TargetError
+from soc_pastel.core import TargetError, registry
 from soc_pastel.core.loader import elf_symbol, memory_for
 from soc_pastel.fw.runner import FirmwareFailed, FirmwareFault
+
+
+def _illegal(firmware):
+    """The fault cause for an illegal instruction, on this device's architecture."""
+    return registry.architecture(firmware.harness.device.cpu.arch).illegal_instruction_cause
 
 
 def test_hello(firmware):
@@ -49,12 +54,13 @@ def test_assert_ends_the_test(firmware):
 def test_fault_is_reported(firmware):
     with pytest.raises(FirmwareFault) as e:
         firmware.run("fw/fault.c")
-    assert e.value.cause == 2  # illegal instruction
+    assert e.value.cause == _illegal(firmware)
 
 
 def test_expected_fault_is_returned(firmware):
     result = firmware.run("fw/fault.c", expect_fault=True)
-    assert result.fault is not None and result.fault.cause == 2 and not result.passed
+    assert result.fault is not None and not result.passed
+    assert result.fault.cause == _illegal(firmware)
     with pytest.raises(FirmwareFailed, match="expected a fault"):
         firmware.run("fw/hello.c", expect_fault=True)
 
@@ -116,7 +122,7 @@ def test_started_firmware_that_finishes_first(firmware):
 
 def test_started_firmware_fault(firmware):
     run = firmware.start("fw/fault.c", expect_fault=True)
-    assert run.wait().fault.cause == 2
+    assert run.wait().fault.cause == _illegal(firmware)
     run = firmware.start("fw/fault.c")
     with pytest.raises(FirmwareFault):
         run.wait()

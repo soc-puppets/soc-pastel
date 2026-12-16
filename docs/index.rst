@@ -28,6 +28,7 @@ in a *device pack*; the core knows nothing about any particular chip.
    :caption: Supporting a new chip
 
    guides/device-pack
+   guides/cpu-packs
    guides/troubleshooting
 
 .. toctree::

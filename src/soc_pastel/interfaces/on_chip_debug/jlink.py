@@ -64,10 +64,10 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, TypeVar
 
+from soc_pastel.core import registry
 from soc_pastel.core.errors import ConfigurationError, PastelTimeout, TargetError
 from soc_pastel.core.memory import MemoryInterface, WordMemory
 from soc_pastel.core.on_chip_debug import OnChipDebug, TargetState
-from soc_pastel.core.riscv import ABI_NAMES, ALIASES, gpr_number
 
 if TYPE_CHECKING:
     from soc_pastel.core.harness import PlatformHarness
@@ -130,11 +130,15 @@ class JLinkBackend(abc.ABC):
         serial: str | None = None,
         timeout_s: float = 30.0,
         log_path: Path | None = None,
+        aliases: Mapping[str, str] | None = None,
     ) -> None:
         self.ip = ip
         self.serial = serial
         self.timeout_s = timeout_s
         self.log_path = log_path
+        #: Other register names (lower case) and the names the probe software
+        #: knows them by, from the architecture pack (RISC-V's ``a0`` is ``x10``).
+        self.aliases = {k.lower(): v for k, v in (aliases or {}).items()}
 
     @abc.abstractmethod
     def start(self) -> None:
@@ -225,9 +229,9 @@ class JLinkCommander(JLinkBackend):
         self.executable = executable
         self._proc: Any = None
         self._log_file: Any = None
-        #: Commander rejected a RISC-V ABI name (it only knows X0-X31), so
-        #: translate them from now on rather than trying each first.
-        self._abi_as_x = False
+        #: Commander rejected a register alias (for RISC-V it knows X0-X31,
+        #: not ABI names), so translate them from now on, rather than trying each first.
+        self._translate_aliases = False
 
     def start(self) -> None:
         """Start Commander and wait for its prompt."""
@@ -347,22 +351,21 @@ class JLinkCommander(JLinkBackend):
         self.command("setreset")
 
     def _by_name(self, name: str, op: Callable[[str], T]) -> T:
-        """``op(name)``; if Commander doesn't know a RISC-V ABI name (``a0``), ``op("X10")``.
+        """``op(name)``; if Commander doesn't know an alias (RISC-V's ``a0``), ``op("x10")``.
 
         Commander names RISC-V's integer registers X0-X31 only. Trying the
-        name first keeps other architectures' names (e.g. Arm's ``sp``) working.
+        name first keeps names it does know (e.g. Arm's ``sp``) working.
         """
-        number = gpr_number(name)
-        is_abi = number is not None and name.upper() != f"X{number}"
-        if is_abi and self._abi_as_x:
-            return op(f"X{number}")
+        canonical = self.aliases.get(name.lower())
+        if canonical is not None and self._translate_aliases:
+            return op(canonical)
         try:
             return op(name)
         except TargetError:
-            if not is_abi:
+            if canonical is None:
                 raise
-            result = op(f"X{number}")
-            self._abi_as_x = True
+            result = op(canonical)
+            self._translate_aliases = True
             return result
 
     def read_register(self, name: str) -> int:
@@ -604,11 +607,10 @@ class JLinkPylink(JLinkBackend):
             name = jl.register_name(index)
             if "?" not in name:  # "R??": an index the target doesn't implement
                 self._registers.setdefault(name.lower(), index)
-        # The library names RISC-V's integer registers X0-X31; add their ABI names.
-        for alias in (*ABI_NAMES, *ALIASES):
-            number = gpr_number(alias)
-            if f"x{number}" in self._registers:
-                self._registers.setdefault(alias, self._registers[f"x{number}"])
+        # The architecture's aliases, e.g. RISC-V's ABI names: the library knows X0-X31.
+        for alias, canonical in self.aliases.items():
+            if canonical.lower() in self._registers:
+                self._registers.setdefault(alias, self._registers[canonical.lower()])
 
     def _register_list(self) -> list[int]:
         """Every register index the library has for the target.
@@ -735,6 +737,13 @@ class JLink(OnChipDebug):
 
     impl_name: ClassVar[str] = "jlink"
 
+    def _register_aliases(self) -> Mapping[str, str]:
+        """The device's architecture's register aliases."""
+        device = getattr(self.harness, "device", None)
+        if device is None:
+            return {}
+        return registry.architecture(device.cpu.arch).register_aliases
+
     def __init__(self, name: str, config: Mapping[str, Any], harness: PlatformHarness) -> None:
         super().__init__(name, config, harness)
         unknown = set(config) - _KEYS
@@ -782,6 +791,7 @@ class JLink(OnChipDebug):
             serial=options.get("jlink_serial") or cfg.get("serial"),
             timeout_s=float(cfg.get("timeout_s", 30)),
             log_path=self.harness.platform.run_dir / "jlink.log",
+            aliases=self._register_aliases(),
         )
         if backend_class is JLinkCommander:
             exe = cfg.get("executable") or os.environ.get("PASTEL_JLINKEXE", "JLinkExe")

@@ -101,14 +101,19 @@ The CPU
    from soc_pastel.core.device import CpuSpec
 
    CPU = CpuSpec(
-       family="veer_el2",  # selects the firmware port
-       isa="rv32imc_zicsr_zifencei",  # -march for test firmware
-       abi="ilp32",  # -mabi
+       arch="riscv",  # the architecture pack: toolchain, flags, faults, ...
+       core="veer_el2",  # the core pack: start-up code, debugger settings
        reset_vector=0x8000_0000,
+       params={
+           "isa": "rv32imc_zicsr_zifencei",  # -march for test firmware
+           "abi": "ilp32",  # -mabi
+       },
    )
 
-``family`` must name a firmware port PASTEL provides (currently ``veer_el2``).
-Add extensions your firmware may use to ``isa``, e.g.
+``arch`` and ``core`` name installed CPU packs; PASTEL ships ``riscv`` and
+``riscv/veer_el2``. For a core PASTEL doesn't know yet, write a core pack (see
+:doc:`cpu-packs`): often only start-up code. ``params`` holds what the packs
+need; for RISC-V, add extensions your firmware may use to ``isa``, e.g.
 ``rv32imc_zicsr_zifencei_zba_zbb_zbc_zbs`` for a core with bit manipulation.
 
 Memory regions
@@ -144,7 +149,7 @@ List every region of the address map firmware or tests touch:
    * - ``access``
      - What the CPU may do. Execute-only memories (an ICCM) are ``Access.X``.
    * - ``side_effects``
-     - I/O semantics: never cached or speculated. The VeeR port turns these into MRAC settings, so include every peripheral region.
+     - I/O semantics: never cached or speculated. The VeeR EL2 core pack turns these into MRAC settings, so include every peripheral region.
    * - ``backdoor``
      - Name of the testbench backdoor for this region (step 3), or omit it. Regions with a backdoor load in milliseconds in simulation; without one, over debug, in seconds.
    * - ``debug_access``
@@ -263,7 +268,7 @@ The OpenOCD configuration is assembled from three parts:
    runs OpenOCD beside the simulator and points it at the testbench's JTAG
    socket.
 ``cpu``
-   Debug-module settings for the CPU family. ``veer`` selects system-bus memory
+   Debug-module settings for the core, from its core pack. ``veer`` (VeeR EL2's) selects system-bus memory
    access with abstract access as a fallback, exposes VeeR's ``dmst`` CSR, and
    fences before resuming.
 ``chain``
@@ -520,7 +525,7 @@ else that should force a rebuild, such as an upstream commit.
       lists every disagreement, such as a backdoor name that differs.
    2. OpenOCD examines the CPU. Its log, ``openocd.log``, is in the test's pytest
       temporary directory; it shows the IDCODE found and the IR length.
-   3. ``reset halt`` stops at ``reset_vector``.
+   3. ``reset halt`` stops at ``reset_vector`` (as the architecture pack defines it).
 
    See :doc:`troubleshooting` for each failure.
 

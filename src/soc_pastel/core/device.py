@@ -211,20 +211,23 @@ class Variant:
 
 @dataclass(frozen=True, kw_only=True)
 class CpuSpec:
-    """The CPU the firmware runs on.
+    """The CPU the firmware runs on: an architecture pack, a core pack and their parameters.
+
+    See :mod:`soc_pastel.core.cpu`. For example::
+
+        CpuSpec(arch="riscv", core="veer_el2", reset_vector=0x8000_0000,
+                params={"isa": "rv32imc_zicsr_zifencei", "abi": "ilp32"})
 
     Attributes:
-        family: CPU port name. Selects the firmware runtime port
-            (``fw/ports/<family>``) and the OpenOCD CPU fragment.
-        isa: ``-march`` string for the firmware toolchain.
-        abi: ``-mabi`` string for the firmware toolchain.
+        arch: The architecture pack, e.g. ``"riscv"``.
+        core: The core pack (registered as ``"<arch>/<core>"``), e.g. ``"veer_el2"``.
         reset_vector: Address the CPU fetches from after reset.
-        params: Port-specific parameters (e.g. VeeR PIC base address).
+        params: What the architecture and core need, e.g. RISC-V's ``isa``
+            and ``abi`` (the compiler's ``-march`` and ``-mabi``).
     """
 
-    family: str
-    isa: str
-    abi: str
+    arch: str
+    core: str
     reset_vector: int
     params: Mapping[str, Any] = field(default_factory=dict)
 

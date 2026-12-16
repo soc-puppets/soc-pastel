@@ -8,7 +8,9 @@ Every test run combines three independent choices:
 
 **Device**: what the chip is.
    Its CPU, memory map, interfaces and register model. Described by a
-   :py:class:`~soc_pastel.core.device.Device` in a device pack.
+   :py:class:`~soc_pastel.core.device.Device` in a device pack. The device
+   names its CPU's architecture and core; what PASTEL needs to know about
+   them comes from :doc:`CPU packs <guides/cpu-packs>`.
 **Platform**: where it runs.
    Verilator, an FPGA board, a silicon bench. A
    :py:class:`~soc_pastel.core.platform.Platform` plugin.

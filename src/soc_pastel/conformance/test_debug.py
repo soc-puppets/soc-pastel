@@ -4,19 +4,24 @@ import time
 
 import pytest
 
-from soc_pastel.core import TargetState
+from soc_pastel.core import TargetState, registry
+
+
+def _arch(harness):
+    return registry.architecture(harness.device.cpu.arch)
 
 
 def test_reset_halts_at_reset_vector(harness):
     harness.ocd.reset(halt=True)
     assert harness.ocd.state() is TargetState.HALTED
-    assert harness.ocd.pc == harness.device.cpu.reset_vector
+    assert harness.ocd.pc == _arch(harness).reset_pc(harness.device.cpu)
 
 
 def test_register_write_read(harness):
     harness.ocd.reset(halt=True)
-    harness.ocd.write_register("a0", 0x1234_5678)
-    assert harness.ocd.read_register("a0") == 0x1234_5678
+    register = _arch(harness).conformance_register
+    harness.ocd.write_register(register, 0x1234_5678)
+    assert harness.ocd.read_register(register) == 0x1234_5678
 
 
 def test_halt_after_resume(harness):

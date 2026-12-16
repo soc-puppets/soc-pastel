@@ -51,6 +51,13 @@ soc_pastel = "soc_pastel.pytest_plugin"
 "gpio/sim" = "soc_pastel.interfaces.gpio.sim:SimGpio"
 # Simulation implementations of spi/uart are added as they are written.
 
+[project.entry-points."soc_pastel.architectures"]
+riscv = "soc_pastel.architectures.riscv:RISCV"
+
+[project.entry-points."soc_pastel.cores"]
+# "<architecture>/<core>" = "module:instance"
+"riscv/veer_el2" = "soc_pastel.cores.veer_el2:VEER_EL2"
+
 [project.entry-points."soc_pastel.platforms"]
 verilator = "soc_pastel.sim.verilator:VerilatorPlatform"
 xcelium = "soc_pastel.sim.xcelium:XceliumPlatform"

@@ -163,10 +163,12 @@ in a waveform or a debugger back to code. ``firmware.build(..., listings=False)`
 **What:** one ``gcc`` call compiles and links PASTEL's runtime (start-up code,
 RTT, the mailbox, ``printf``) and the test's sources together. It uses:
 
-- ``-march``/``-mabi`` from the device's CPU, with ``-Os -g -Wall``
+- the CPU flags from the device's architecture pack (RISC-V: ``-march``/``-mabi``),
+  with ``-Os -g -Wall``
 - the generated ``memory_map.h``, included in every file
 - the include directories, searched in this order: the generated header, PASTEL's own,
-  the variant's ``fw_build`` hook, then the test's ``include_dirs``
+  the architecture and core packs', the variant's ``fw_build`` hook, then the test's
+  ``include_dirs``
 - the defines from the hook, then the test's
 
 **Nothing is cached.** Every build starts from scratch, so a test always runs
@@ -182,35 +184,34 @@ Results and faults
 ------------------
 
 The value ``test_main`` returns is the test result. An unexpected exception goes
-to the port's trap handler, which reports the cause, PC and trap value to the
-host; the test fails with a
+to the port's trap handler, which reports the cause, PC and a value that goes
+with the cause to the host (on RISC-V, ``mcause``, ``mepc`` and ``mtval``); the
+test fails with a
 :py:class:`~soc_pastel.fw.runner.FirmwareFault` instead of hanging. A fault
 before RTT is initialised cannot be reported and shows up as a timeout.
 
 CPU ports
 ---------
 
-A port provides the start-up code and trap entry for a CPU family
-(``fw/ports/<family>/``). The ``veer_el2`` port:
+The start-up code and trap entry for a CPU come from its **core pack**, and the
+toolchain, flags and the rest of what is specific to an instruction set from its
+**architecture pack**; see :doc:`cpu-packs`. PASTEL ships the ``riscv``
+architecture and the ``riscv/veer_el2`` core. The ``veer_el2`` port:
 
 -  programs MRAC first thing, from the descriptor: every 256 MiB region that
    contains a region with ``side_effects`` is marked side-effect. PASTEL loads
    code and sets the PC itself, bypassing any boot ROM that would otherwise do
    this;
--  sets up the stack, global pointer and trap vector, clears ``.bss``, and calls
-   the runtime.
-
-Adding a port for another CPU family means a new ``fw/ports/<family>/``
-(start-up code and ``port.c``, see ``pastel/port.h``) and, where the port needs
-values derived from the descriptor, an entry in
-``soc_pastel.fw.build.PORT_DEFINES``. Ports are part of PASTEL itself.
+-  sets up the trap vector, global pointer and stack, clears ``.bss``, the stack
+   and the RTT buffers with word stores, and calls the runtime.
 
 Toolchain
 ---------
 
-Firmware is built with a GNU RISC-V toolchain: ``riscv64-unknown-elf-`` by
-default, or the prefix in ``PASTEL_RISCV_PREFIX``. Flags come from the
-descriptor's ``CpuSpec`` (``-march``, ``-mabi``). Use the same toolchain in other
+Firmware is built with the GNU toolchain the device's architecture pack names.
+For RISC-V that is ``riscv64-unknown-elf-`` by default, or the prefix in
+``PASTEL_RISCV_PREFIX``, and the flags come from the descriptor's ``CpuSpec``
+(``params={"isa": ..., "abi": ...}`` become ``-march`` and ``-mabi``). Use the same toolchain in other
 build systems with:
 
 .. code-block:: shell

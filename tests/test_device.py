@@ -12,7 +12,9 @@ from soc_pastel.core.device import (
 )
 from soc_pastel.core.errors import ConfigurationError
 
-CPU = CpuSpec(family="veer_el2", isa="rv32imc", abi="ilp32", reset_vector=0)
+CPU = CpuSpec(
+    arch="riscv", core="veer_el2", reset_vector=0, params={"isa": "rv32imc", "abi": "ilp32"}
+)
 OCD = InterfaceBinding(type="on_chip_debug", impls={"sim": {"impl": "openocd"}})
 
 

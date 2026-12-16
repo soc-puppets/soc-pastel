@@ -122,7 +122,9 @@ class FakePlatform(Platform):
 
 DEVICE = Device(
     name="d",
-    cpu=CpuSpec(family="x", isa="rv32i", abi="ilp32", reset_vector=0),
+    cpu=CpuSpec(
+        arch="riscv", core="veer_el2", reset_vector=0, params={"isa": "rv32i", "abi": "ilp32"}
+    ),
     variants={
         "v": Variant(
             name="v",

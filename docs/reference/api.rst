@@ -28,7 +28,7 @@ Core
    :members:
    :show-inheritance:
 
-.. automodule:: soc_pastel.core.riscv
+.. automodule:: soc_pastel.core.cpu
    :members:
 
 .. automodule:: soc_pastel.core.timeout
@@ -71,6 +71,15 @@ Reporting
 .. automodule:: soc_pastel.reporting
    :members:
    :show-inheritance:
+
+CPU packs
+---------
+
+.. automodule:: soc_pastel.architectures.riscv
+   :members:
+
+.. automodule:: soc_pastel.cores.veer_el2
+   :members:
 
 Firmware
 --------
