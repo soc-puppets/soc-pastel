@@ -13,7 +13,7 @@ Apache-2.0 (per-file SPDX headers).
 Host prerequisites beyond PASTEL's: Verilator, a RISC-V GCC toolchain, Git,
 and Perl's `Bit::Vector` module (`libbit-vector-perl` on Debian/Ubuntu), which
 the VeeR EL2 configuration generator needs. Installing the pack installs
-FuseSoC, which it uses to fetch VeeRwolf; it needs Python 3.10 to 3.13.
+FuseSoC, which it uses to fetch VeeRwolf.
 
 Run the PASTEL conformance suite against it:
 
