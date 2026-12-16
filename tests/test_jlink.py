@@ -5,6 +5,7 @@ import os
 import stat
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -26,6 +27,7 @@ class Platform:
 class Harness:
     def __init__(self, run_dir):
         self.platform = Platform(run_dir)
+        self.device = SimpleNamespace(cpu=SimpleNamespace(arch="riscv"))
 
 
 @pytest.fixture
@@ -118,7 +120,7 @@ def test_commander_translates_abi_names_once_it_knows_it_must(tmp_path, jlinkexe
     j.close()
     log = (tmp_path / "jlink.log").read_text()
     assert log.count("Illegal register name") == 1  # tried a0 once; X11, X10 after
-    assert "wreg X11, 0x5678" in log and "rreg X10" in log and "rreg a0" not in log
+    assert "wreg x11, 0x5678" in log and "rreg x10" in log and "rreg a0" not in log
 
 
 def test_registers_need_a_halted_cpu(ocd):
@@ -129,14 +131,6 @@ def test_registers_need_a_halted_cpu(ocd):
         ocd.resume(0x8000_0100)
     ocd.resume()  # already running: nothing to do
     assert ocd.state() is TargetState.RUNNING
-
-
-def test_riscv_register_names():
-    from soc_pastel.core.riscv import ABI_NAMES, gpr_number
-
-    assert len(ABI_NAMES) == 32 and gpr_number("zero") == 0 and gpr_number("t6") == 31
-    assert gpr_number("A0") == gpr_number("x10") == 10 and gpr_number("fp") == 8
-    assert gpr_number("x32") is None and gpr_number("mepc") is None and gpr_number("pc") is None
 
 
 def test_memory_small_bulk_and_unaligned(ocd):

@@ -13,6 +13,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from soc_pastel.core import registry
 from soc_pastel.core.errors import ConfigurationError, PastelTimeout, TargetError
 from soc_pastel.core.memory import MemoryInterface, WordMemory
 from soc_pastel.core.on_chip_debug import OnChipDebug, TargetState
@@ -39,11 +40,11 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def _fragment(kind: str, value: str) -> str:
-    """A shipped fragment by name, or inline Tcl."""
+def _fragment(kind: str, value: str, search: tuple[Path, ...] = ()) -> str:
+    """A fragment by name (see :func:`fragment_path`), or inline Tcl."""
     if "\n" in value or " " in value:
         return value
-    return fragment_path(kind, value).read_text()
+    return fragment_path(kind, value, search).read_text()
 
 
 class _SocketLink:
@@ -152,6 +153,14 @@ class OpenOcd(OnChipDebug):
 
     # -- Lifecycle ----------------------------------------------------------------------
 
+    def _cpu_fragment_dirs(self) -> tuple[Path, ...]:
+        """Where the device's core pack keeps its OpenOCD CPU fragments."""
+        device = getattr(self.harness, "device", None)
+        if device is None:
+            return ()
+        core = registry.core(device.cpu.arch, device.cpu.core)
+        return (core.openocd_fragments,) if core.openocd_fragments else ()
+
     def render_config(self, tcl_port: int | None = None) -> str:
         """The complete OpenOCD configuration for this platform.
 
@@ -175,7 +184,7 @@ class OpenOcd(OnChipDebug):
         return OpenOcdConfig(
             transport=transport,
             chain=self.config["chain"],
-            cpu=_fragment("cpu", self.config["cpu"]),
+            cpu=_fragment("cpu", self.config["cpu"], self._cpu_fragment_dirs()),
             # The underscore spellings: newer OpenOCD keeps them as aliases, and
             # older builds (some RISC-V forks) have no `gdb port` form at all.
             extra=[

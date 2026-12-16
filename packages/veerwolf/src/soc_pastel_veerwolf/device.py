@@ -119,11 +119,10 @@ riscv set_ir dtmcs 0x23
 VEERWOLF = Device(
     name="veerwolf",
     cpu=CpuSpec(
-        family="veer_el2",
-        isa="rv32imc_zicsr_zifencei",
-        abi="ilp32",
+        arch="riscv",
+        core="veer_el2",
         reset_vector=0x8000_0000,
-        params={"pic_base": 0xF00C_0000},
+        params={"isa": "rv32imc_zicsr_zifencei", "abi": "ilp32"},
     ),
     variants={"sim": SIM, "fpga": FPGA},
     default_variant="sim",

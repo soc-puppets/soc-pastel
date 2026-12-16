@@ -1,16 +1,18 @@
-"""Discovery of installed devices, platforms, interfaces and launchers.
+"""Discovery of installed devices, CPU packs, platforms, interfaces and launchers.
 
 Everything pluggable is found through entry points, so first-party code and
 third-party packs are discovered the same way.
 
-==========================  ==============================  =======================
-Group                       Entry-point name                Value
-==========================  ==============================  =======================
-``soc_pastel.devices``      device name                     a ``Device`` instance
-``soc_pastel.platforms``    platform name                   a ``Platform`` subclass
-``soc_pastel.interfaces``   ``"<type>/<impl>"``             an ``Interface`` subclass
-``soc_pastel.launchers``    launcher name                   a ``SimLauncher`` subclass
-==========================  ==============================  =======================
+============================  ===================  ============================
+Group                         Entry-point name     Value
+============================  ===================  ============================
+``soc_pastel.devices``        device name          a ``Device`` instance
+``soc_pastel.architectures``  architecture name    an ``Architecture`` instance
+``soc_pastel.cores``          ``"<arch>/<core>"``  a ``Core`` instance
+``soc_pastel.platforms``      platform name        a ``Platform`` subclass
+``soc_pastel.interfaces``     ``"<type>/<impl>"``  an ``Interface`` subclass
+``soc_pastel.launchers``      launcher name        a ``SimLauncher`` subclass
+============================  ===================  ============================
 
 Host-side endpoint handlers are not registered separately: a simulation
 implementation of an interface names its handler (see
@@ -24,12 +26,15 @@ from functools import cache
 from importlib.metadata import EntryPoint, entry_points
 from typing import Any
 
+from .cpu import Architecture, Core, check_supported
 from .device import Device
 from .errors import ConfigurationError
 from .interface import Interface
 from .platform import Platform
 
 DEVICES = "soc_pastel.devices"
+ARCHITECTURES = "soc_pastel.architectures"
+CORES = "soc_pastel.cores"
 PLATFORMS = "soc_pastel.platforms"
 INTERFACES = "soc_pastel.interfaces"
 LAUNCHERS = "soc_pastel.launchers"
@@ -79,6 +84,37 @@ def platform(name: str) -> type[Platform]:
     if not (isinstance(cls, type) and issubclass(cls, Platform)):
         raise ConfigurationError(f"platform entry point {name!r} is not a Platform subclass")
     return cls
+
+
+@cache
+def architecture(name: str) -> Architecture:
+    """Load the architecture pack called ``name`` (e.g. ``"riscv"``)."""
+    obj = _load(ARCHITECTURES, name, "architecture")
+    if not isinstance(obj, Architecture):
+        raise ConfigurationError(f"architecture entry point {name!r} is not an Architecture")
+    if obj.name != name:
+        raise ConfigurationError(f"architecture entry point {name!r} is named {obj.name!r}")
+    check_supported(obj)
+    return obj
+
+
+@cache
+def core(arch: str, name: str) -> Core:
+    """Load the core pack ``name`` of architecture ``arch`` (e.g. ``"riscv"``, ``"veer_el2"``)."""
+    obj = _load(CORES, f"{arch}/{name}", "core")
+    if not isinstance(obj, Core):
+        raise ConfigurationError(f"core entry point {arch}/{name} is not a Core")
+    if (obj.arch, obj.name) != (arch, name):
+        raise ConfigurationError(f"core entry point {arch}/{name} is {obj.arch}/{obj.name}")
+    return obj
+
+
+def cpu_for(device: Device) -> tuple[Architecture, Core]:
+    """The architecture and core packs ``device`` names, after checking its ``CpuSpec``."""
+    cpu = device.cpu
+    arch = architecture(cpu.arch)
+    arch.validate(cpu)
+    return arch, core(cpu.arch, cpu.core)
 
 
 def interface(type_name: str, impl: str) -> type[Interface]:

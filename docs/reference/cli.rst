@@ -177,7 +177,7 @@ Environment variables
    * - Variable
      - Meaning
    * - ``PASTEL_RISCV_PREFIX``
-     - Toolchain prefix (default ``riscv64-unknown-elf-``)
+     - RISC-V toolchain prefix (default ``riscv64-unknown-elf-``)
    * - ``PASTEL_OPENOCD``
      - OpenOCD executable (default ``openocd``)
    * - ``PASTEL_JLINKEXE``
@@ -231,6 +231,12 @@ Entry-point groups
    * - ``soc_pastel.devices``
      - device name
      - a ``Device`` instance
+   * - ``soc_pastel.architectures``
+     - architecture name
+     - an :class:`~soc_pastel.core.cpu.Architecture` instance
+   * - ``soc_pastel.cores``
+     - ``<arch>/<core>``
+     - a :class:`~soc_pastel.core.cpu.Core` instance
    * - ``soc_pastel.platforms``
      - platform name
      - a ``Platform`` subclass

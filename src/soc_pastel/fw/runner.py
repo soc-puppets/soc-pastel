@@ -14,6 +14,8 @@ from enum import IntEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from soc_pastel.core import registry
+from soc_pastel.core.cpu import Architecture
 from soc_pastel.core.errors import PastelTimeout, ProtocolError, TargetError
 from soc_pastel.core.loader import elf_symbol, load_elf, memory_for
 from soc_pastel.core.rtt import Rtt
@@ -146,10 +148,20 @@ def check_result(result: FirmwareResult, *, expect_pass: bool, expect_fault: boo
 
 
 class FirmwareFault(TargetError):
-    """The firmware took an unexpected exception."""
+    """The firmware took an unexpected exception.
 
-    def __init__(self, cause: int, pc: int, tval: int, output: str) -> None:
-        super().__init__(f"firmware fault: mcause={cause:#x} mepc={pc:#010x} mtval={tval:#x}")
+    Attributes:
+        cause: The fault's cause, as the architecture reports it (RISC-V's ``mcause``).
+        pc: The PC of the faulting instruction (RISC-V's ``mepc``).
+        tval: A value that goes with the cause (RISC-V's ``mtval``).
+        output: The firmware's output so far.
+    """
+
+    def __init__(
+        self, cause: int, pc: int, tval: int, output: str, arch: Architecture | None = None
+    ) -> None:
+        what = (arch or Architecture()).describe_fault(cause, pc, tval)
+        super().__init__(f"firmware fault: {what}")
         self.cause, self.pc, self.tval, self.output = cause, pc, tval, output
 
 
@@ -398,7 +410,8 @@ class FirmwareRun:
             log.info("firmware finished: test_main returned %d", result.result)
             return True
         elif mid == Mbox.FAULT:
-            fault = FirmwareFault(*struct.unpack("<III", payload), result.output)
+            arch = registry.architecture(self.harness.device.cpu.arch)
+            fault = FirmwareFault(*struct.unpack("<III", payload), result.output, arch)
             if self._expect_fault:
                 log.log(XERROR, "%s (expected)", fault)
                 result.fault = fault

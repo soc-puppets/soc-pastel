@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -10,13 +11,20 @@ from soc_pastel.core.errors import ConfigurationError
 _HERE = Path(__file__).parent
 
 
-def fragment_path(kind: str, name: str) -> Path:
-    """Return the path of a shipped fragment, e.g. ``fragment_path("cpu", "veer")``."""
-    path = _HERE / kind / f"{name}.cfg"
-    if not path.is_file():
-        known = ", ".join(sorted(p.stem for p in (_HERE / kind).glob("*.cfg")))
-        raise ConfigurationError(f"no OpenOCD {kind} fragment {name!r} (known: {known})")
-    return path
+def fragment_path(kind: str, name: str, search: Iterable[Path] = ()) -> Path:
+    """Return the path of a fragment, e.g. ``fragment_path("transport", "remote_bitbang")``.
+
+    Looks in PASTEL's own ``<kind>/`` directory, then in ``search`` (for
+    ``cpu`` fragments, the device's core pack's
+    :attr:`~soc_pastel.core.cpu.Core.openocd_fragments`).
+    """
+    dirs = [_HERE / kind, *search]
+    for d in dirs:
+        path = d / f"{name}.cfg"
+        if path.is_file():
+            return path
+    known = ", ".join(sorted({p.stem for d in dirs for p in d.glob("*.cfg")})) or "none"
+    raise ConfigurationError(f"no OpenOCD {kind} fragment {name!r} (known: {known})")
 
 
 @dataclass
@@ -30,7 +38,7 @@ class OpenOcdConfig:
     Attributes:
         transport: Tcl defining the adapter and transport.
         chain: Tcl defining the TAP(s) and creating ``$_TARGETNAME``.
-        cpu: Tcl configuring ``$_TARGETNAME`` for the CPU family.
+        cpu: Tcl configuring ``$_TARGETNAME`` for the core (from its core pack).
         extra: Additional Tcl appended last (ports, logging, ...).
     """
 

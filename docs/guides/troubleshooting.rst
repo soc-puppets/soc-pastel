@@ -145,7 +145,7 @@ The firmware never reached ``test_main``. Check that ``reset_vector`` is right,
 that the code location's regions are right, and that every peripheral region
 has ``side_effects`` (wrong memory attributes can stall a VeeR core). If the
 firmware faults before RTT is set up, the fault can't be reported; halt the
-CPU and read ``pc``, ``mcause`` and ``mepc`` to see where it stopped.
+CPU and read ``pc`` (and on RISC-V ``mcause`` and ``mepc``) to see where it stopped.
 
 **``failed to read memory`` while firmware runs.**
 The memory can't be reached over debug while the CPU runs. For RTT, choose a

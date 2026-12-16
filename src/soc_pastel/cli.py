@@ -36,9 +36,9 @@ def _list(_: argparse.Namespace) -> None:
 
 def _describe(args: argparse.Namespace) -> None:
     dev = registry.device(args.device)
-    print(
-        f"{dev.name}: {dev.cpu.family} ({dev.cpu.isa}), reset vector {dev.cpu.reset_vector:#010x}"
-    )
+    cpu = dev.cpu
+    params = "".join(f", {k}={v}" for k, v in cpu.params.items())
+    print(f"{dev.name}: {cpu.arch}/{cpu.core}, reset vector {cpu.reset_vector:#010x}{params}")
     for v in dev.variants.values():
         if args.variant and v.name != args.variant:
             continue

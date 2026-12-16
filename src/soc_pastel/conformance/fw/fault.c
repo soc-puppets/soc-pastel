@@ -1,7 +1,8 @@
 // Takes an illegal-instruction exception, which must be reported as a fault.
 #include "pastel/pastel.h"
+#include "pastel_arch.h"  // from the architecture pack
 
 int test_main(void) {
-  __asm__ volatile(".word 0x00000000");  // all-zero is an illegal instruction
+  PASTEL_ARCH_ILLEGAL_INSTRUCTION();
   return 0;
 }

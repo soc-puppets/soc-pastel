@@ -237,7 +237,7 @@ Carried on RTT channel 1. Each message is u8 id, u8 length, payload.
    * - FAULT
      - ``05``
      - target → host
-     - u32 mcause, u32 mepc, u32 mtval
+     - u32 cause, u32 pc, u32 value (RISC-V: mcause, mepc, mtval)
    * - WAVES
      - ``06``
      - target → host
