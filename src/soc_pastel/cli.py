@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import os
+import json
 import sys
 
 from . import FW_ROOT
@@ -12,8 +12,17 @@ from .core.device import Access
 from .core.errors import ConfigurationError
 
 
-def _cores_path(_: argparse.Namespace) -> None:
-    print(os.pathsep.join(str(p) for p in registry.hdl_roots().values()))
+def _hdl_files(args: argparse.Namespace) -> None:
+    from .sim.simulator import PASTEL_CPP, PASTEL_HDL, PASTEL_INCDIRS
+
+    if args.json:
+        lists = {"hdl": PASTEL_HDL, "cpp": PASTEL_CPP, "incdirs": PASTEL_INCDIRS}
+        print(json.dumps({k: [str(p) for p in v] for k, v in lists.items()}, indent=2))
+        return
+    for d in PASTEL_INCDIRS:
+        print(f"+incdir+{d}")
+    for f in (*PASTEL_HDL, *PASTEL_CPP):
+        print(f)
 
 
 def _fw_path(_: argparse.Namespace) -> None:
@@ -54,9 +63,13 @@ def main(argv: list[str] | None = None) -> int:
     """Entry point for the ``pastel`` command."""
     parser = argparse.ArgumentParser(prog="pastel", description=__doc__)
     sub = parser.add_subparsers(required=True)
-    sub.add_parser("cores-path", help="print FuseSoC core roots of installed packs").set_defaults(
-        func=_cores_path
+    h = sub.add_parser(
+        "hdl-files",
+        help="print PASTEL's HDL, DPI C++ and include directories, for building a "
+        "testbench outside PASTEL",
     )
+    h.add_argument("--json", action="store_true", help="as JSON: hdl, cpp and incdirs lists")
+    h.set_defaults(func=_hdl_files)
     sub.add_parser("fw-path", help="print the firmware runtime directory").set_defaults(
         func=_fw_path
     )

@@ -11,8 +11,8 @@ PASTEL itself is pure Python. Running tests in simulation needs:
 
    * - Tool
      - Notes
-   * - Python 3.10 to 3.13
-     - Python 3.15 does not work yet: FuseSoC fails to start on it
+   * - Python 3.10 or later
+     - 3.10 to 3.14 with the VeeRwolf pack (see :ref:`FuseSoC and Python 3.15 <fusesoc-python>`)
    * - Verilator 5
      - Or Xcelium; see :doc:`guides/simulators`. CI tests Verilator 5.054;
        Ubuntu 24.04's 5.020 package also works. 5.044 or later is needed for
@@ -21,8 +21,8 @@ PASTEL itself is pure Python. Running tests in simulation needs:
      - ``riscv64-unknown-elf-`` prefix by default; set ``PASTEL_RISCV_PREFIX`` otherwise
    * - OpenOCD 0.12+
      - With the ``remote_bitbang`` driver (stock builds have it); set ``PASTEL_OPENOCD`` to choose a binary
-   * - Git, FuseSoC
-     - FuseSoC is installed with PASTEL
+   * - Git
+     - For the VeeRwolf pack, which fetches VeeRwolf (and installs FuseSoC to do it)
 
 The VeeRwolf device pack also needs Perl's ``Bit::Vector`` module, which the
 VeeR EL2 configuration generator uses (``libbit-vector-perl`` on Debian/Ubuntu).
@@ -53,12 +53,10 @@ or ``pastel``. (In csh or tcsh, source ``.venv/bin/activate.csh`` instead.)
 
 .. note::
 
-   The environment uses whichever Python created it, and PASTEL needs 3.10 to
-   3.13. If ``python3 --version`` reports anything else, name a suitable
-   interpreter explicitly, e.g. ``python3.12 -m venv --upgrade-deps .venv``.
-   With too old a Python, step 2 finds no matching version of PASTEL; Python
-   3.15 installs but makes step 4 fail when FuseSoC starts (see
-   :doc:`guides/troubleshooting`).
+   The environment uses whichever Python created it; see the prerequisites
+   for the versions that work. If ``python3 --version`` reports another, name a
+   suitable interpreter explicitly, e.g. ``python3.12 -m venv --upgrade-deps
+   .venv``.
 
 **Step 2: install PASTEL** from `PyPI <https://pypi.org/project/soc-pastel/>`_:
 

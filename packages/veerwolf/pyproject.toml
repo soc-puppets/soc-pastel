@@ -9,7 +9,9 @@ description = "PASTEL device pack for the VeeRwolf reference SoC (VeeR EL2)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["soc-pastel"]  # the PASTEL in this repository; not published
+# soc-pastel: the PASTEL in this repository (this pack isn't published).
+# FuseSoC fetches and prepares VeeRwolf; PASTEL itself doesn't need it.
+dependencies = ["soc-pastel", "fusesoc>=2.3"]
 
 [project.urls]
 Homepage = "https://github.com/soc-puppets/soc-pastel"
@@ -17,8 +19,6 @@ Homepage = "https://github.com/soc-puppets/soc-pastel"
 [project.entry-points."soc_pastel.devices"]
 veerwolf = "soc_pastel_veerwolf.device:VEERWOLF"
 
-[project.entry-points."soc_pastel.hdl"]
-veerwolf = "soc_pastel_veerwolf:HDL_ROOT"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/soc_pastel_veerwolf"]

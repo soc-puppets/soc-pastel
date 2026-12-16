@@ -4,7 +4,7 @@ Generic pieces every simulation platform uses; nothing here knows about a
 particular chip or interface:
 
 * ``hw/pastel_ep_pkg.sv`` -- the DPI contract between VIPs and the endpoint
-  pump (FuseSoC core ``soc-puppets:pastel:ep_pkg``).
+  pump.
 * The C++ endpoint pump and the ``pastel_server`` module, written for any
   simulator with SystemVerilog DPI.
 * Launching a simulator, locally or on another machine (:mod:`.launch`), and

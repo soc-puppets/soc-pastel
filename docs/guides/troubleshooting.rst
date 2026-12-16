@@ -36,10 +36,13 @@ Create the virtual environment with a suitable interpreter and an up-to-date
 ``pip`` (``python3.12 -m venv --upgrade-deps .venv``), activate it and install
 again.
 
+.. _fusesoc-python:
+
 **A** ``fusesoc`` **command fails with** ``ValueError: Cannot use capturing groups in re.Scanner``.
 The virtual environment was created with Python 3.15, which FuseSoC (through
-its ``simplesat`` dependency) does not run on yet. Recreate the environment
-with Python 3.10 to 3.13 and install again:
+its ``simplesat`` dependency) does not run on yet. PASTEL itself doesn't use
+FuseSoC, but the VeeRwolf pack does, and so may your own pack's flow. Recreate
+the environment with Python 3.10 to 3.14 and install again:
 ``rm -rf .venv && python3.12 -m venv --upgrade-deps .venv``.
 
 **``pytest`` doesn't recognise** ``--device``, **or** ``pastel`` **is not found.**

@@ -4,8 +4,7 @@ from soc_pastel_veerwolf import HDL_ROOT, VEERWOLF
 
 def test_registered_through_entry_point():
     assert registry.device("veerwolf") is VEERWOLF
-    assert "veerwolf" in registry.hdl_roots()
-    assert HDL_ROOT.is_dir()
+    assert (HDL_ROOT / "pastel_veerwolf_tb.sv").is_file()
 
 
 def test_sim_has_ccm_fpga_does_not():
