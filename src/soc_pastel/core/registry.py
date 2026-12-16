@@ -1,4 +1,4 @@
-"""Discovery of installed devices, platforms, interfaces and HDL.
+"""Discovery of installed devices, platforms, interfaces and launchers.
 
 Everything pluggable is found through entry points, so first-party code and
 third-party packs are discovered the same way.
@@ -9,7 +9,6 @@ Group                       Entry-point name                Value
 ``soc_pastel.devices``      device name                     a ``Device`` instance
 ``soc_pastel.platforms``    platform name                   a ``Platform`` subclass
 ``soc_pastel.interfaces``   ``"<type>/<impl>"``             an ``Interface`` subclass
-``soc_pastel.hdl``          pack name                       a ``Path`` to FuseSoC cores
 ``soc_pastel.launchers``    launcher name                   a ``SimLauncher`` subclass
 ==========================  ==============================  =======================
 
@@ -23,7 +22,6 @@ from __future__ import annotations
 
 from functools import cache
 from importlib.metadata import EntryPoint, entry_points
-from pathlib import Path
 from typing import Any
 
 from .device import Device
@@ -34,7 +32,6 @@ from .platform import Platform
 DEVICES = "soc_pastel.devices"
 PLATFORMS = "soc_pastel.platforms"
 INTERFACES = "soc_pastel.interfaces"
-HDL = "soc_pastel.hdl"
 LAUNCHERS = "soc_pastel.launchers"
 
 
@@ -101,14 +98,3 @@ def launcher(name: str) -> type:
     (``core`` does not depend on ``sim``).
     """
     return _load(LAUNCHERS, name, "sim launcher")
-
-
-def hdl_roots() -> dict[str, Path]:
-    """Directories containing FuseSoC cores, keyed by pack name."""
-    roots = {}
-    for name, ep in _group(HDL).items():
-        path = Path(ep.load())
-        if not path.is_dir():
-            raise ConfigurationError(f"HDL root for {name!r} does not exist: {path}")
-        roots[name] = path
-    return roots

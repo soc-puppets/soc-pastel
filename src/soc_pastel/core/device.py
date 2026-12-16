@@ -285,7 +285,6 @@ class Device:
             is mandatory.
         register_model: Optional ``"module:attribute"`` reference to a
             register-model factory. Devices without one simply lack ``regs``.
-        hdl: FuseSoC VLNV of the device pack's testbench top, if it has one.
         clock_mhz: The chip's own clock, e.g. ``1000`` for the ASIC at 1 GHz.
             With a variant's :attr:`Variant.clock_mhz`, it says how much
             slower that build runs than the chip (see :meth:`chip_speed`).
@@ -297,7 +296,6 @@ class Device:
     default_variant: str
     interfaces: Mapping[str, InterfaceBinding]
     register_model: str | None = None
-    hdl: str | None = None
     clock_mhz: float | None = None
 
     def chip_speed(self, variant: Variant) -> float:

@@ -11,7 +11,7 @@ try:
 except PackageNotFoundError:  # pragma: no cover - running from an uninstalled tree
     __version__ = "0+unknown"
 
-#: Root directory searched for this package's FuseSoC cores (HDL, VIPs).
+#: Where this package's HDL and DPI C++ live (under ``sim/`` and ``interfaces/*/hw``).
 HDL_ROOT: Path = Path(__file__).parent
 
 #: Root directory of the firmware runtime (C sources, headers, makefile fragments).

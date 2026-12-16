@@ -154,5 +154,4 @@ VEERWOLF = Device(
     # VeeRwolf's data/veerwolf.rdl covers only part of the syscon; a register
     # model follows once it is extended to GPIO, timers, SPI and UART.
     register_model=None,
-    hdl="soc-puppets:pastel:veerwolf_tb",
 )

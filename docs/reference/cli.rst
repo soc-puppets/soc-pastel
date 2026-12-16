@@ -160,8 +160,11 @@ The ``pastel`` command
      - List installed devices and platforms
    * - ``pastel describe <device> [--variant V]``
      - Print a device's memory map, code locations and bindings
-   * - ``pastel cores-path``
-     - FuseSoC core roots of installed packs, for ``--cores-root`` or ``FUSESOC_CORES``
+   * - ``pastel hdl-files [--json]``
+     - PASTEL's own HDL, DPI C++ and include directories, which it adds to every
+       model: for compiling a testbench with PASTEL's agents outside PASTEL.
+       One ``+incdir+<dir>`` or file per line, or JSON (``hdl``, ``cpp``,
+       ``incdirs``)
    * - ``pastel fw-path``
      - The firmware runtime directory
 
@@ -234,9 +237,6 @@ Entry-point groups
    * - ``soc_pastel.interfaces``
      - ``<type>/<impl>``
      - an ``Interface`` subclass
-   * - ``soc_pastel.hdl``
-     - pack name
-     - a ``Path`` containing FuseSoC cores
    * - ``soc_pastel.launchers``
      - launcher name
      - a :class:`~soc_pastel.sim.launch.SimLauncher` subclass

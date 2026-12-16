@@ -13,7 +13,6 @@ requires-python = ">=3.10"
 dependencies = [
     "pytest>=8",
     "pyelftools>=0.31",
-    "fusesoc>=2.3",
 ]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -59,8 +58,6 @@ vcs = "soc_pastel.sim.vcs:VcsPlatform"
 questa = "soc_pastel.sim.questa:QuestaPlatform"
 fpga = "soc_pastel.hardware:FpgaPlatform"
 
-[project.entry-points."soc_pastel.hdl"]
-soc_pastel = "soc_pastel:HDL_ROOT"
 
 [tool.hatch.version]
 source = "vcs"

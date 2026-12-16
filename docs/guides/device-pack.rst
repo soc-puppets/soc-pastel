@@ -39,15 +39,15 @@ time.
 Step 1: create the package
 --------------------------
 
-A device pack is an ordinary Python package that registers its descriptor and
-its HDL through entry points:
+A device pack is an ordinary Python package that registers its descriptor
+through an entry point:
 
 .. code-block:: text
 
    my-chip-pastel/
    ├── pyproject.toml
    └── src/my_chip_pastel/
-       ├── __init__.py      # exports HDL_ROOT
+       ├── __init__.py      # HDL_ROOT: where hw/ is, for sim.py
        ├── device.py        # the Device descriptor
        ├── sim.py           # the sim_sources hook (step 4)
        └── hw/              # the PASTEL testbench (step 3)
@@ -61,9 +61,6 @@ its HDL through entry points:
 
    [project.entry-points."soc_pastel.devices"]
    my_chip = "my_chip_pastel.device:MY_CHIP"
-
-   [project.entry-points."soc_pastel.hdl"]
-   my_chip = "my_chip_pastel:HDL_ROOT"
 
 .. code-block:: python
 
@@ -428,6 +425,13 @@ The variant's ``sim_sources`` parameter names a function returning a
 arguments that compile it. PASTEL adds its own HDL and C++, then compiles
 everything with the simulator the platform uses. Keep the arguments
 simulator-neutral, so the same hook serves every simulation platform.
+
+This hook is the only link between PASTEL and your build system: PASTEL
+doesn't care how the list is made, whether from a file list, FuseSoC, Bender
+or your company's own flow. Don't list PASTEL's own files (``pastel_server``,
+``pastel_jtag`` and so on): PASTEL adds them. To compile the testbench outside
+PASTEL (a standalone lint, say, or your own simulation flow), ``pastel
+hdl-files`` lists them.
 
 If your flow already has a file list, the hook can be a few lines:
 
